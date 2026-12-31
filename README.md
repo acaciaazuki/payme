@@ -4,7 +4,7 @@
 
 一張放在桌面上的小卡片。它告訴你**今天又賺了多少**、**還要多久才能放假**，上班上到悶的時候，也陪你抽支籤、打打小人。
 
-**[打開薪事曆](https://claude.ai/artifact/Ft2M5BNRJycK7FYiqxBKc9)**　打開就能用，不用下載。
+**[GitHub 網頁版](https://acaciaazuki.github.io/payme/)**　打開就能用，不用下載。也可以開啟[Claude 版](https://claude.ai/artifact/Ft2M5BNRJycK7FYiqxBKc9)。
 
 ---
 
@@ -77,7 +77,7 @@
 
 ## 快速開始
 
-1. 打開[薪事曆](https://claude.ai/artifact/Ft2M5BNRJycK7FYiqxBKc9)。
+1. 打開[薪事曆網頁版](https://acaciaazuki.github.io/payme/)。
 2. 填月薪、上下班時間和上班日。
 3. 生日和兩個倒數想填再填。
 4. 按「儲存」，錢開始跳。
@@ -117,7 +117,7 @@
 - 不放廣告、不做追蹤分析。
 - 「問神」和「出氣」打的字不會儲存。
 - 「出氣」唸台詞用裝置或瀏覽器的中文語音。裝置沒有內建中文語音時，台詞可能送到瀏覽器的線上語音服務。
-- 網頁版和桌面 App 的頁面放在 claude.ai，連線資料依它的[隱私權政策](https://www.anthropic.com/legal/privacy)處理。
+- GitHub 網頁版由 GitHub Pages 提供，連線資料依 GitHub 的[隱私權政策](https://docs.github.com/site-policy/privacy-policies/github-privacy-statement)處理；Claude 版頁面放在 claude.ai，連線資料依它的[隱私權政策](https://www.anthropic.com/legal/privacy)處理。
 - 用公共電腦時，離開前到「設定」按「清除本機資料」，有登入帳號也記得登出。
 
 完整說明在「設定」最下面。
