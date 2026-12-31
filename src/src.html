@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 禁止一切對外連線：薪水等資料不可能被傳出去 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:">
+<title>薪事曆</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23aeb9c6'/%3E%3Ccircle cx='21' cy='11' r='5' fill='%23f5f2ea'/%3E%3Cpath d='M0 24c9-9 16-2 32-7v8a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7z' fill='%23465163'/%3E%3C/svg%3E">
+<style>
+/* 數字字型：Bodoni Moda（SIL Open Font License 1.1，© 2020 The Bodoni Moda Project Authors），只保留數字與符號 */
+@font-face { font-family: 'BodoniDigits'; src: url(data:font/woff2;base64,__FONT__) format('woff2'); font-weight: 500; }
+
+:root { --num: 'BodoniDigits', 'Bodoni 72', Didot, Georgia, serif; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+[hidden] { display: none !important; }
+body {
+  min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 16px;
+  padding: 16px; background: #c6cacf; color: #2f3036;
+  font-family: 'PingFang TC', 'Microsoft JhengHei UI', 'Microsoft JhengHei', 'Noto Sans TC', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+body:has(.widget[data-theme='spring']) { background: #d6cbc8; }
+body:has(.widget[data-theme='summer']) { background: #c5cfd0; }
+body:has(.widget[data-theme='autumn']) { background: #d2c6b6; }
+body:has(.widget[data-theme='night']) { background: #121419; color: #ece8e1; }
+body:has(.widget[data-theme='plain']) { background: #e2e2e0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+/* ---------- 風格：每一款只換顏色和風景 ---------- */
+.widget {
+  --ink: #2f3036; --stone: #e7e7e6; --input: #f7f6f3; --edge: #b4b1ac;
+  --field: #465163; --field-ink: #f3f0ea; --field-quiet: #d9dce1; --track: #ffffff38;
+  width: min(100%, 400px); background: var(--stone); color: var(--ink); border-radius: 16px; overflow: hidden;
+  box-shadow: 0 16px 36px rgb(30 32 40 / .2);
+}
+.widget[data-theme='spring'] { --t6: #d6bcae; --stone: #eee7e3; --field: #56644f; --field-quiet: #e3e5da; --sky: #dcc5c3; --far: #c2c6b2; --mid: #98a28a; --sun: #f3e8d6; --bit: #f8ecea; --t1: #cfaaa9; --t2: #b4bda5; --t3: #d8c9a9; --t4: #c9bccb; --t5: #aebfc2; }
+.widget[data-theme='summer'] { --t6: #c9bbaa; --stone: #eaebe7; --field: #3c5966; --field-quiet: #d8e2e3; --sky: #c3d3d5; --far: #8aa7ae; --mid: #628490; --sun: #ecd7aa; --bit: #f6f1e4; --t1: #d1ab9c; --t2: #a9c0bb; --t3: #d8c8a4; --t4: #adbfcb; --t5: #bdb5bf; }
+.widget[data-theme='autumn'] { --t6: #a9b0a8; --stone: #ede6dc; --field: #644e48; --field-quiet: #e8ddd4; --sky: #e0d0b8; --far: #c2a582; --mid: #9b7a61; --sun: #b9806b; --bit: #b88f4c; --t1: #c9a290; --t2: #afad91; --t3: #cfb88c; --t4: #c2abad; --t5: #b9afa2; }
+.widget[data-theme='winter'] { --t6: #bfc3b3; --sky: #aeb9c6; --far: #e2e4e6; --mid: #8d98a8; --sun: #f5f2ea; --bit: #ffffff; --t1: #c4adac; --t2: #adbab3; --t3: #ccc6bc; --t4: #b3c2cd; --t5: #b7afbe; }
+.widget[data-theme='night'] { --t6: #46483a; --ink: #ece8e1; --stone: #22252c; --input: #2e323b; --edge: #4c515d; --field: #191c23; --field-quiet: #b9bcc4; --sky: #333a49; --far: #454d60; --mid: #2a303d; --sun: #e8dfc6; --bit: #dcbf83; --t1: #564449; --t2: #3f4b44; --t3: #504736; --t4: #3b4856; --t5: #464052; color-scheme: dark; }
+.widget[data-theme='plain'] { --t6: #e1e1de; --stone: #f6f6f4; --field: #f6f6f4; --field-ink: #2f3036; --field-quiet: #55565c; --track: #0000001c; --t1: #eaeae7; --t2: #e1e1de; --t3: #eaeae7; --t4: #eaeae7; --t5: #e1e1de; --num: system-ui, 'Segoe UI', sans-serif; }
+
+/* 日期一行、按鈕一行，右上角不放按鈕 */
+header { display: flex; flex-direction: column; gap: 2px; padding: 8px 14px 6px; }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 0 8px; }
+#today { font-size: 14px; letter-spacing: .04em; white-space: nowrap; }
+.brand { font-family: "Songti TC", "Noto Serif CJK TC", "Noto Serif TC", PMingLiU, serif; font-size: 15px; letter-spacing: .24em; margin-right: -.24em; white-space: nowrap; }
+nav { display: flex; gap: 1px; flex-wrap: wrap; }
+nav button { border: 0; background: none; padding: 6px 7px; font-size: 13px; border-radius: 6px; white-space: nowrap; }
+nav button:hover, nav button[aria-pressed='true'] { background: color-mix(in srgb, var(--ink) 11%, transparent); }
+.themes { display: flex; gap: 4px; padding: 0 14px 8px; }
+.extras { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 0 14px 10px; font-size: 13px; }
+.extras label { display: flex; gap: 6px; align-items: center; min-width: 0; }
+.extras select { font: inherit; max-width: 170px; padding: 3px 6px; border: 1px solid var(--edge); border-radius: 8px; background: var(--input); color: inherit; }
+.extras button { padding: 4px 10px; border: 1px solid var(--edge); border-radius: 99px; background: none; white-space: nowrap; }
+.extras button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--stone); }
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+#occasion { font-size: 13px; letter-spacing: .06em; white-space: nowrap; }
+.themes button { flex: 1; padding: 4px 0; font-size: 13px; border: 1px solid var(--edge); border-radius: 99px; background: none; white-space: nowrap; }
+.themes button:first-child { flex: 2; }
+.themes button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--stone); }
+
+h1, h2 { font-size: 14px; font-weight: 400; letter-spacing: .06em; }
+
+.money { background: var(--field); color: var(--field-ink); }
+.art { display: block; width: 100%; height: 116px; }
+.art .sky { fill: var(--sky); } .art .far { fill: var(--far); } .art .mid { fill: var(--mid); }
+.art .sun { fill: var(--sun); } .art .bit { fill: var(--bit); } .art .front { fill: var(--field); }
+/*
+ * 圖案動態：所有元件都在同一個 0.1 秒節拍上換格（每一段關鍵影格長度 ÷ 格數＝0.1 秒），
+ * 整張圖每秒最多重畫 10 次，才不會吃資源。改秒數時 steps() 要一起改。
+ */
+.art .m { transform-box: fill-box; transform-origin: center; }
+.moving .art .drift { animation: drift 8s steps(20) infinite; }
+.moving .art .fall { animation: fall 6s steps(15) infinite; }
+.moving .art .rain { animation: fall 1.6s steps(4) infinite; }
+.moving .art .sway { transform-origin: 50% 0; animation: sway 4.4s steps(22) infinite; }
+.moving .art .bob { animation: bob 5s steps(25) infinite; }
+.moving .art .fly { animation: fly 11s steps(55) infinite; }
+.moving .art .flutter { animation: flutter 2.4s steps(12) infinite; }
+.moving .art .twinkle { animation: twinkle 3s steps(15) infinite; }
+.moving .art .glow { animation: glow 7s steps(35) infinite; }
+.moving .art .wave { animation: wave 9s steps(90) infinite; }
+.moving .art .burst { animation: burst 3.6s steps(12) infinite; }
+@keyframes drift {
+  0% { transform: translate(-10px, -12px) rotate(-25deg); opacity: 0; }
+  25% { transform: translate(-3px, -2px) rotate(-5deg); opacity: 1; }
+  50% { transform: translate(4px, 8px) rotate(15deg); opacity: 1; }
+  75% { transform: translate(11px, 18px) rotate(35deg); opacity: 1; }
+  100% { transform: translate(18px, 28px) rotate(55deg); opacity: 0; }
+}
+@keyframes fall {
+  0% { transform: translateY(-12px); opacity: 0; }
+  25% { transform: translateY(-3.5px); opacity: 1; }
+  50% { transform: translateY(5px); opacity: 1; }
+  75% { transform: translateY(13.5px); opacity: 1; }
+  100% { transform: translateY(22px); opacity: 0; }
+}
+@keyframes sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@keyframes bob { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+@keyframes fly { 0%, 100% { transform: translateX(-10px); } 50% { transform: translateX(10px); } }
+@keyframes flutter { 0%, 100% { transform: skewY(-4deg); } 50% { transform: skewY(4deg); } }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@keyframes glow { 0%, 100% { transform: translateY(2px) scale(1); } 50% { transform: translateY(-3px) scale(1.06); } }
+@keyframes wave { from { transform: translateX(0); } to { transform: translateX(-100px); } }
+@keyframes burst {
+  0% { transform: scale(.3); opacity: 0; }
+  33.333% { transform: scale(.85); opacity: 1; }
+  66.667% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1.1); opacity: 0; }
+}
+.widget[data-theme='plain'] .art { display: none; }
+.money-text { position: relative; padding: 0 22px 18px; }
+.widget[data-theme='plain'] .money-text { padding-top: 12px; }
+.amount { font-family: var(--num); font-variant-numeric: tabular-nums lining-nums; font-size: clamp(38px, 13.5vw, 54px); line-height: 1.2; white-space: nowrap; margin: 2px 0 4px; }
+.amount.wide { font-size: clamp(30px, 11vw, 44px); }
+.money p.line { font-size: 13px; line-height: 1.7; font-variant-numeric: tabular-nums; }
+.money .quiet { color: var(--field-quiet); }
+.bar { height: 2px; margin-top: 10px; background: var(--track); }
+.bar i { display: block; height: 100%; width: 0; background: var(--field-ink); }
+
+section.tile { padding: 14px 22px 16px; }
+.off { background: var(--t1); display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 88px; }
+.off .big { margin: 0; }
+.pair { display: grid; grid-template-columns: 5fr 7fr; }
+.sat { background: var(--t2); }
+.holiday { background: var(--t3); }
+.baby { background: var(--t4); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.baby .big { margin: 0; gap: 4px; }
+.baby .big .n { font-size: 32px; }
+.pair.even { grid-template-columns: 1fr 1fr; }
+.grad { background: var(--t5); overflow-wrap: anywhere; }
+.exam { background: var(--t6); overflow-wrap: anywhere; }
+.big { margin: 8px 0 4px; line-height: 1.15; white-space: nowrap; min-height: 46px; display: flex; align-items: baseline; gap: 6px; }
+.big .n { font-family: var(--num); font-variant-numeric: tabular-nums lining-nums; font-size: 40px; }
+.big .u { font-size: 15px; }
+.big .w { font-size: 24px; letter-spacing: .08em; line-height: 46px; }
+.note { font-size: 13px; line-height: 1.6; }
+.link { border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; font-size: 15px; }
+
+form { padding: 4px 22px 22px; display: grid; gap: 14px; font-size: 14px; }
+form label.field { display: grid; gap: 4px; }
+input[type='text'], input[type='number'], input[type='time'], input[type='date'] { width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--input); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+fieldset { border: 0; display: grid; gap: 6px; }
+legend { margin-bottom: 6px; }
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.days label { position: relative; text-align: center; }
+.days input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+.days span { display: block; padding: 6px 0; border-radius: 8px; background: var(--input); }
+.days input:checked + span { background: var(--ink); color: var(--stone); }
+.days input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+.radio { display: flex; gap: 8px; align-items: baseline; line-height: 1.5; }
+.hint { font-size: 12px; line-height: 1.6; }
+#error { font-weight: 700; }
+.actions { display: flex; gap: 8px; }
+.actions button { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--ink); background: none; }
+.actions button[type='submit'], #jzBtn { background: var(--ink); color: var(--stone); }
+.wipe { display: grid; gap: 8px; padding-top: 12px; border-top: 1px dashed var(--edge); }
+#wipeAsk { display: grid; gap: 8px; }
+.about { display: grid; gap: 6px; padding-top: 12px; border-top: 1px dashed var(--edge); font-size: 13px; line-height: 1.7; }
+.about summary { cursor: pointer; font-weight: 700; padding: 6px 0; }
+.about .doc { display: grid; gap: 4px; padding-bottom: 8px; }
+.about h3 { font-size: 13px; margin: 8px 0 0; }
+.about p { margin: 0; }
+.about a { color: inherit; }
+.about details details summary { font-weight: 400; text-decoration: underline; }
+.about pre { max-height: 180px; overflow: auto; margin: 0; padding: 8px; white-space: pre-wrap; overflow-wrap: anywhere; font: 11px/1.5 ui-monospace, Menlo, Consolas, monospace; border: 1px solid var(--edge); border-radius: 8px; }
+.publisher { padding-top: 4px; }
+.actions #wipeYes { background: #8f4a46; border-color: #8f4a46; color: #fbf7f2; }
+
+#bwa { padding: 6px 22px 22px; text-align: center; font-size: 14px; }
+.tabs { display: flex; gap: 4px; margin-bottom: 14px; }
+.tabs button { flex: 1; padding: 5px 0; font-size: 13px; border: 1px solid var(--edge); border-radius: 99px; background: none; white-space: nowrap; }
+.tabs button[aria-pressed='true'] { background: var(--ink); border-color: var(--ink); color: var(--stone); }
+#bwa .zg { display: flex; gap: 8px; padding: 0; margin-top: 10px; }
+.zg input[type='text'] { flex: 1; text-align: center; letter-spacing: .3em; font-size: 18px; }
+.zg button { padding: 8px 18px; border-radius: 8px; border: 1px solid var(--ink); background: var(--ink); color: var(--stone); white-space: nowrap; }
+#zgError { font-weight: 700; margin-top: 8px; }
+.deity { font-size: 20px; letter-spacing: .25em; margin: 10px 0 8px; }
+.god { margin: 4px 0 10px; }
+.god img { display: block; width: 128px; height: 128px; margin: 0 auto; border-radius: 50%; object-fit: cover; border: 1px solid var(--edge); }
+.god figcaption { font-size: 13px; letter-spacing: .25em; margin-top: 6px; }
+/* 出籤之後畫像縮成一列、提示句收起來，留位置給籤詩 */
+#askZhuge:has(#zgNo:not(:empty)) > p { display: none; }
+#askZhuge:has(#zgNo:not(:empty)) .god { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 4px 0 0; }
+#askZhuge:has(#zgNo:not(:empty)) .god img { width: 48px; height: 48px; margin: 0; }
+#askZhuge:has(#zgNo:not(:empty)) .god figcaption { margin: 0; }
+.lotNo { font-size: 20px; letter-spacing: .12em; margin-top: 12px; min-height: 30px; }
+.poem { margin: 8px 0 14px; font-size: 17px; line-height: 1.85; letter-spacing: .06em; min-height: 40px; }
+.cupbox canvas { display: block; width: 100%; max-width: 316px; aspect-ratio: 340 / 216; margin: 0 auto; }
+.cupbox.small canvas { max-width: 250px; }
+.cupbox.small .cups { max-width: 220px; }
+.dots { display: flex; justify-content: center; gap: 12px; margin: 4px 0 8px; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--ink); }
+.dots i.on { background: var(--ink); }
+#jzStatus { line-height: 1.6; min-height: 22px; margin-bottom: 8px; }
+.cups { display: block; width: 100%; max-width: 300px; margin: 6px auto 4px; overflow: visible; }
+.cups .shadow { fill: var(--ink); opacity: .1; }
+.cup { transform-box: fill-box; transform-origin: center; transform: rotate(var(--r, 0deg)); }
+.tossing .cup { animation: toss .9s cubic-bezier(.35, 0, .3, 1); }
+@keyframes toss {
+  0% { transform: translateY(0) rotate(0deg); }
+  45% { transform: translateY(-58px) rotate(380deg); }
+  100% { transform: translateY(0) rotate(calc(720deg + var(--r, 0deg))); }
+}
+
+#away { max-width: 320px; text-align: center; font-size: 14px; line-height: 1.8; }
+#away button { margin-top: 8px; padding: 8px 18px; border-radius: 8px; border: 1px solid currentColor; background: none; }
+
+/* 浮在最上層的小視窗 */
+body.floating { padding: 0; justify-content: flex-start; }
+body.floating .widget { width: 100%; max-width: none; min-height: 100vh; border-radius: 0; box-shadow: none; }
+
+@media (max-height: 720px) {
+  body { padding: 0; }
+  header { padding-block: 5px; }
+  .art { height: 90px; }
+  .money-text { padding-bottom: 12px; }
+  section.tile { padding-block: 9px 11px; }
+  .off { min-height: 64px; }
+  .big { margin-block: 3px 1px; }
+}
+@media (max-width: 340px) {
+  header { padding-inline: 8px; }
+  .money-text, section.tile { padding-inline: 14px; }
+  .big .n { font-size: 34px; }
+}
+</style>
+</head>
+<body>
+<div class="widget" id="widget">
+  <header>
+    <div class="top">
+      <p id="today"></p>
+      <p class="brand">薪事曆</p>
+    </div>
+    <nav>
+      <button type="button" id="floatBtn" hidden>置頂</button>
+      <button type="button" id="hideBtn" aria-pressed="false">藏金額</button>
+      <button type="button" id="bwaBtn" aria-pressed="false">問神</button>
+      <button type="button" id="themeBtn" aria-pressed="false" aria-controls="themes">風格</button>
+      <button type="button" id="setBtn" aria-pressed="false">設定</button>
+    </nav>
+  </header>
+  <div id="themes" hidden>
+    <div class="themes" role="group" aria-label="選擇風格">
+      <button type="button" data-t="auto">自動</button>
+      <button type="button" data-t="spring">春</button>
+      <button type="button" data-t="summer">夏</button>
+      <button type="button" data-t="autumn">秋</button>
+      <button type="button" data-t="winter">冬</button>
+      <button type="button" data-t="night">夜</button>
+      <button type="button" data-t="plain">素</button>
+    </div>
+    <div class="extras">
+      <label>偷看其他天<select id="preview"><option value="">今天</option></select></label>
+      <button type="button" id="motionBtn" aria-pressed="true">圖案會動</button>
+    </div>
+  </div>
+
+  <main id="board">
+    <section class="money">
+        <svg class="art" id="art" viewBox="0 0 400 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+      <div class="money-text">
+        <div class="head"><h1>本月已經賺到</h1><p id="occasion"></p></div>
+        <p class="amount" id="earned"></p>
+        <p class="line" id="rate"></p>
+        <p class="line quiet" id="monthNote"></p>
+        <div class="bar" aria-hidden="true"><i id="fill"></i></div>
+      </div>
+    </section>
+
+    <section class="tile off">
+      <h2 id="offLabel"></h2>
+      <p class="big" id="offValue"></p>
+    </section>
+
+    <div class="pair">
+      <section class="tile sat">
+        <h2 id="satLabel"></h2>
+        <p class="big" id="satValue"></p>
+        <p class="note" id="satNote"></p>
+      </section>
+      <section class="tile holiday">
+        <h2 id="longLabel"></h2>
+        <p class="big" id="longValue"></p>
+        <p class="note" id="longName"></p>
+        <p class="note" id="longRange"></p>
+      </section>
+    </div>
+
+    <section class="tile baby">
+      <div>
+        <h2>寶寶現在</h2>
+        <p class="note" id="babyNote"></p>
+      </div>
+      <p class="big" id="babyValue"></p>
+    </section>
+
+    <div class="pair even">
+      <section class="tile grad">
+        <h2 id="gradLabel"></h2>
+        <p class="big" id="gradValue"></p>
+        <p class="note" id="gradNote"></p>
+      </section>
+      <section class="tile exam">
+        <h2 id="examLabel"></h2>
+        <p class="big" id="examValue"></p>
+        <p class="note" id="examNote"></p>
+      </section>
+    </div>
+  </main>
+
+  <section id="bwa" aria-label="問神" hidden>
+    <div class="tabs" id="askTabs" role="group" aria-label="選擇問法">
+      <button type="button" data-ask="zhuge" aria-pressed="true">諸葛神數</button>
+      <button type="button" data-ask="jiazi" aria-pressed="false">六十甲子籤</button>
+    </div>
+    <div id="askZhuge">
+      <figure class="god">
+        <img src="__IMG_ZHUGE__" alt="諸葛亮畫像">
+        <figcaption>諸葛亮</figcaption>
+      </figure>
+      <p>心裡想著要問的事，寫下三個繁體字</p>
+      <form class="zg" id="zgForm" novalidate>
+        <input type="text" id="zgInput" aria-label="三個字" placeholder="三個字" autocomplete="off">
+        <button type="submit">起籤</button>
+      </form>
+      <div aria-live="polite">
+        <p class="hint" id="zgError" hidden></p>
+        <p class="lotNo" id="zgNo"></p>
+        <p class="hint" id="zgCalc"></p>
+        <div class="poem" id="zgPoem"></div>
+      </div>
+    </div>
+    <div id="askJiazi" hidden>
+      <p class="deity">天上聖母　媽祖</p>
+      <p>心裡想著要問的事，再按「抽籤」</p>
+      <p class="hint">要連續三個聖筊才看得到籤詩，中途斷掉就歸零重抽</p>
+      <p class="lotNo" id="jzNo"></p>
+      <div class="cupbox small" id="jzCups" hidden>
+        <canvas aria-hidden="true"></canvas>
+        <svg class="cups" viewBox="0 0 280 140" aria-hidden="true" hidden>
+          <ellipse class="shadow" cx="78" cy="122" rx="48" ry="6"/>
+          <ellipse class="shadow" cx="202" cy="122" rx="48" ry="6"/>
+          <g transform="translate(78 80)"><g class="cup"></g></g>
+          <g transform="translate(202 80)"><g class="cup"></g></g>
+        </svg>
+      </div>
+      <div class="dots" id="jzDots" role="img" aria-label="聖筊 0／3" hidden><i></i><i></i><i></i></div>
+      <div aria-live="polite">
+        <p id="jzStatus"></p>
+        <div class="poem" id="jzPoem"></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" id="bwaBack">回儀表板</button>
+      <button type="button" id="jzBtn" hidden>抽籤</button>
+    </div>
+  </section>
+
+  <form id="form" novalidate autocomplete="off" hidden>
+    <label class="field">月薪（元）
+      <input type="number" id="salary" min="0" step="1" inputmode="numeric" placeholder="例如 36000">
+    </label>
+    <div class="two">
+      <label class="field">上班時間<input type="time" id="workStart"></label>
+      <label class="field">下班時間<input type="time" id="workEnd"></label>
+    </div>
+    <fieldset>
+      <legend>哪幾天要上班</legend>
+      <div class="days" id="days"></div>
+    </fieldset>
+    <label class="field">生日<input type="date" id="birth"></label>
+    <div class="two">
+      <label class="field">倒數一<input type="text" id="gradName" maxlength="10" placeholder="畢業"></label>
+      <label class="field">哪一天<input type="date" id="grad"></label>
+    </div>
+    <div class="two">
+      <label class="field">倒數二<input type="text" id="examName" maxlength="10" placeholder="考試"></label>
+      <label class="field">哪一天<input type="date" id="exam"></label>
+    </div>
+    <fieldset>
+      <legend>薪水怎麼累積</legend>
+      <label class="radio"><input type="radio" name="mode" value="all"><span>整個月每一分鐘都在賺，月底剛好領滿</span></label>
+      <label class="radio"><input type="radio" name="mode" value="work"><span>只有上班時間在賺</span></label>
+    </fieldset>
+    <p class="hint">資料只存在這台電腦的瀏覽器裡，不會傳出去。</p>
+    <p class="hint" id="floatHint" hidden>用 Chrome 或 Edge 開啟這個檔案，就能讓小工具浮在其他視窗上面。</p>
+    <p class="hint" id="error" role="alert" hidden></p>
+    <div class="actions">
+      <button type="button" id="cancelBtn">取消</button>
+      <button type="submit">儲存</button>
+    </div>
+    <div class="wipe">
+      <p class="hint">公共電腦用完請清除；有登入帳號也要登出。</p>
+      <div class="actions" id="wipeStart"><button type="button" id="wipeBtn">清除本機資料</button></div>
+      <div id="wipeAsk" hidden>
+        <p class="hint">月薪、生日和其他設定都會刪掉，無法復原。</p>
+        <div class="actions">
+          <button type="button" id="wipeNo">先不要</button>
+          <button type="button" id="wipeYes">確定清除</button>
+        </div>
+      </div>
+      <p class="hint" id="wipeDone" role="status" hidden></p>
+    </div>
+    <div class="about">
+      <details id="privacy">
+        <summary>隱私權說明</summary>
+        <div class="doc">
+          <p>最後更新：2027/1/1</p>
+          <h3>存了什麼</h3>
+          <p>你填的月薪、上下班時間、上班日、生日、兩個倒數的名稱和日期，以及薪水算法、藏金額、風格、圖案動畫、置頂和選單列等偏好，以及「出氣」的聲音開關、今天的怒氣進度、選了誰、唸過哪幾句台詞。</p>
+          <h3>存在哪裡</h3>
+          <p>只存在你這台裝置的瀏覽器或 App 裡。薪事曆不會把它上傳，發布者也拿不到。</p>
+          <p>薪事曆本身不放廣告、不做追蹤分析。「問神」打的字和抽到的籤、「出氣」打的字都不會儲存。</p>
+          <h3>唸台詞的聲音</h3>
+          <p>「出氣」用裝置或瀏覽器的中文語音唸寫好的台詞，不唸你打的字。裝置沒有內建中文語音時，瀏覽器可能改用線上語音服務，台詞會送到那個服務；把聲音關掉就不會唸。</p>
+          <h3>網頁版和桌面 App</h3>
+          <p>頁面放在 claude.ai（Anthropic 公司提供）。開啟頁面時的連線資料，由 claude.ai 依它自己的<a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">隱私權政策</a>處理。</p>
+          <p>登入 claude.ai 使用頁面上的分享、留言或在線名單時，其他看得到這個頁面的人（包含發布者）可能看到你的名稱和留言。</p>
+          <h3>桌面捷徑版</h3>
+          <p>是放在你電腦裡的檔案，本身不需要連網（唸台詞的聲音見上面說明）。</p>
+          <h3>怎麼刪除</h3>
+          <p>按上面的「清除本機資料」，或清除瀏覽器的網站資料。</p>
+        </div>
+      </details>
+      <details id="licenses">
+        <summary>授權與來源</summary>
+        <div class="doc">
+          <p>薪事曆 © 2026 acacia</p>
+          <h3>連假日期</h3>
+          <p>行政院人事行政總處〔115、116 年中華民國政府行政機關辦公日曆表〕。此開放資料依政府資料開放授權條款（第 1 版）公開，使用者於遵守本條款各項規定之前提下，得利用之。<a href="https://data.gov.tw/license" target="_blank" rel="noopener">授權條款</a></p>
+          <h3>金額的數字字型</h3>
+          <p>Bodoni Moda（只取數字），Copyright 2020 The Bodoni Moda Project Authors，依 SIL Open Font License 1.1 使用。</p>
+          <details><summary>授權條款原文（英文）</summary><pre>__OFL__</pre></details>
+          <h3>中文字筆畫資料</h3>
+          <p>Unicode 漢字資料庫（Unihan），Copyright © 1991–2026 Unicode, Inc.，依 Unicode License V3 使用。</p>
+          <details><summary>授權條款原文（英文）</summary><pre>__UNICODE__</pre></details>
+          <h3>插圖</h3>
+          <p>諸葛亮畫像以 Canva 的 AI 生圖製作；四季與節日圖案、「出氣」的紙雕圖為本程式自行繪製。</p>
+          <h3>籤詩</h3>
+          <p>諸葛神數、六十甲子籤是流傳已久的傳統文字，整理時比對過多個公開網站（台灣好廟網、神明生日網、籤卦結緣讚等）。</p>
+          <h3>提醒</h3>
+          <p>金額是依你填的月薪估算，不等於實際薪資。倒數和籤詩僅供參考。</p>
+        </div>
+      </details>
+      <p class="publisher">發布者：acacia</p>
+    </div>
+  </form>
+</div>
+
+<div id="away" hidden>
+  <p>薪事曆正浮在最上層。<br>這個分頁可以縮小，但不要關掉。</p>
+  <button type="button" id="backBtn">收回來</button>
+</div>
+
+<script>
+__ART__
+__QIAN__
+__BWA3D__
+</script>
+<script>
+'use strict';
+
+/*
+ * 台灣放假日（行政院人事行政總處辦公日曆表，2026、2027 年）。
+ * 值是連假的名稱；空字串代表補假。新年度公布後在這裡補上即可。
+ */
+const HOLIDAYS = {
+  '2026-01-01': '元旦',
+  '2026-02-15': '春節', '2026-02-16': '春節', '2026-02-17': '春節', '2026-02-18': '春節', '2026-02-19': '春節', '2026-02-20': '',
+  '2026-02-27': '', '2026-02-28': '和平紀念日',
+  '2026-04-03': '', '2026-04-04': '兒童節與清明節', '2026-04-05': '兒童節與清明節', '2026-04-06': '',
+  '2026-05-01': '勞動節', '2026-06-19': '端午節',
+  '2026-09-25': '中秋節與教師節', '2026-09-28': '教師節',
+  '2026-10-09': '', '2026-10-10': '國慶日', '2026-10-25': '光復節', '2026-10-26': '',
+  '2026-12-25': '行憲紀念日',
+  '2027-01-01': '元旦',
+  '2027-02-04': '春節', '2027-02-05': '春節', '2027-02-06': '春節', '2027-02-07': '春節', '2027-02-08': '春節', '2027-02-09': '', '2027-02-10': '',
+  '2027-02-28': '和平紀念日', '2027-03-01': '',
+  '2027-04-04': '兒童節與清明節', '2027-04-05': '兒童節與清明節', '2027-04-06': '',
+  '2027-04-30': '', '2027-05-01': '勞動節', '2027-06-09': '端午節', '2027-09-15': '中秋節', '2027-09-28': '教師節',
+  '2027-10-10': '國慶日', '2027-10-11': '', '2027-10-25': '光復節',
+  '2027-12-24': '', '2027-12-25': '行憲紀念日', '2027-12-31': '元旦',
+};
+const LAST_DATA_DAY = new Date(2027, 11, 31);
+
+const STORE = 'deskWidget.v1';
+const THEMES = ['auto', 'spring', 'summer', 'autumn', 'winter', 'night', 'plain'];
+/* 「自動」依節氣分四季：立春起春天、立夏起夏天、立秋起秋天、立冬起冬天 */
+const seasonOfTerm = (term) => ['spring', 'summer', 'autumn', 'winter'][Math.floor(((TERMS.indexOf(term) + 3) % 24) / 6)];
+const WEEK = '日一二三四五六';
+const DEFAULTS = { salary: null, workStart: '09:00', workEnd: '18:00', workDays: [1, 2, 3, 4, 5], grad: '', gradName: '畢業', birth: '', exam: '', examName: '考試', mode: 'all', hide: false, theme: 'auto', motion: !window.matchMedia('(prefers-reduced-motion: reduce)').matches };
+
+const $ = (id) => document.getElementById(id);
+/* 元件先抓好：整個小工具搬到浮動視窗後，用 id 就找不到了 */
+const el = {};
+for (const node of document.querySelectorAll('[id]')) el[node.id] = node;
+const style = document.querySelector('style');
+const modeInputs = [...el.form.querySelectorAll('input[name="mode"]')];
+
+const money = new Intl.NumberFormat('zh-TW', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const plain = new Intl.NumberFormat('zh-TW', { maximumFractionDigits: 0 });
+
+/* ---------- 設定 ---------- */
+function load() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { /* 讀不到就用預設值 */ }
+  const c = { ...DEFAULTS };
+  if (Number.isFinite(saved.salary) && saved.salary >= 0) c.salary = saved.salary;
+  if (/^\d\d:\d\d$/.test(saved.workStart)) c.workStart = saved.workStart;
+  if (/^\d\d:\d\d$/.test(saved.workEnd)) c.workEnd = saved.workEnd;
+  if (Array.isArray(saved.workDays)) c.workDays = saved.workDays.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+  if (/^\d{4}-\d\d-\d\d$/.test(saved.grad)) c.grad = saved.grad;
+  if (/^\d{4}-\d\d-\d\d$/.test(saved.birth)) c.birth = saved.birth;
+  if (typeof saved.gradName === 'string' && saved.gradName.trim()) c.gradName = saved.gradName.trim().slice(0, 10);
+  if (saved.mode === 'work') c.mode = 'work';
+  c.hide = saved.hide === true;
+  if (THEMES.includes(saved.theme)) c.theme = saved.theme;
+  if (/^\d{4}-\d\d-\d\d$/.test(saved.exam)) c.exam = saved.exam;
+  if (typeof saved.examName === 'string' && saved.examName.trim()) c.examName = saved.examName.trim().slice(0, 10);
+  if (typeof saved.motion === 'boolean') c.motion = saved.motion;
+  return c;
+}
+let cfg = load();
+let canSave = true;
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify(cfg)); canSave = true; } catch { canSave = false; }
+  return canSave;
+}
+
+/* ---------- 日期計算 ---------- */
+const pad = (n) => String(n).padStart(2, '0');
+const ymd = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const dayDiff = (a, b) => Math.round((Date.UTC(b.getFullYear(), b.getMonth(), b.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 864e5);
+const atTime = (day, hhmm) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), +hhmm.slice(0, 2), +hhmm.slice(3));
+const md = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
+const parseDay = (value) => { const [y, m, d] = value.split('-').map(Number); return new Date(y, m - 1, d); };
+
+/* 出生後第 n 個「滿月日」；那個月沒有這一天（例如 31 號）就算月底 */
+function monthMark(birth, n) {
+  const last = new Date(birth.getFullYear(), birth.getMonth() + n + 1, 0).getDate();
+  return new Date(birth.getFullYear(), birth.getMonth() + n, Math.min(birth.getDate(), last));
+}
+function babyAge(birth, today) {
+  let months = (today.getFullYear() - birth.getFullYear()) * 12 + today.getMonth() - birth.getMonth();
+  if (monthMark(birth, months) > today) months -= 1;
+  const nextBirthday = monthMark(birth, (Math.floor(months / 12) + 1) * 12);
+  const days = dayDiff(monthMark(birth, months), today);
+  return { months, days, justTurned: days === 0, toBirthday: dayDiff(today, nextBirthday) };
+}
+
+const isOff = (d) => d.getDay() === 0 || d.getDay() === 6 || ymd(d) in HOLIDAYS;
+const isWorkday = (d) => cfg.workDays.includes(d.getDay()) && !(d.getDay() >= 1 && d.getDay() <= 5 && ymd(d) in HOLIDAYS);
+
+function shiftOf(day) {
+  if (!isWorkday(day)) return null;
+  const start = atTime(day, cfg.workStart);
+  let end = atTime(day, cfg.workEnd);
+  if (end <= start) end = atTime(addDays(day, 1), cfg.workEnd); /* 大夜班跨到隔天 */
+  return { start, end };
+}
+
+function pay(now) {
+  const first = new Date(now.getFullYear(), now.getMonth(), 1);
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  let total = 0, done = 0, working = false;
+  if (cfg.mode === 'all') {
+    total = next - first; done = now - first; working = true;
+  } else {
+    /* 從上個月最後一天算起，跨夜班落在本月的部分才不會漏掉 */
+    for (let day = addDays(first, -1); day < next; day = addDays(day, 1)) {
+      const shift = shiftOf(day);
+      if (!shift) continue;
+      const s = Math.max(shift.start, first), e = Math.min(shift.end, next);
+      if (e <= s) continue;
+      total += e - s;
+      done += Math.min(Math.max(now - s, 0), e - s);
+      if (now >= s && now < e) working = true;
+    }
+  }
+  const salary = cfg.salary || 0;
+  return {
+    earned: total ? Math.floor((salary * done / total) * 100) / 100 : 0,
+    perMinute: total ? salary * 60000 / total : 0,
+    progress: total ? done / total : 0,
+    working,
+  };
+}
+
+/* 含這一天的整段假期 */
+function runAround(day) {
+  let start = day, end = day;
+  while (isOff(addDays(start, -1))) start = addDays(start, -1);
+  while (isOff(addDays(end, 1))) end = addDays(end, 1);
+  const names = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) if (HOLIDAYS[ymd(d)]) names.push(HOLIDAYS[ymd(d)]);
+  return { start, end, length: dayDiff(start, end) + 1, name: names.includes('春節') ? '春節' : names[0] || '' };
+}
+
+function longWeekend(today) {
+  if (isOff(today)) {
+    const run = runAround(today);
+    if (run.length >= 3) return { ...run, inside: true, days: dayDiff(today, run.end) + 1 };
+  }
+  for (let d = addDays(today, 1); d <= LAST_DATA_DAY; d = addDays(d, 1)) {
+    if (!isOff(d) || isOff(addDays(d, -1))) continue;
+    const run = runAround(d);
+    if (run.length >= 3) return { ...run, inside: false, days: dayDiff(today, d) };
+  }
+  return null;
+}
+
+/* ---------- 畫面 ---------- */
+/* 內容有變才動到畫面，省資源 */
+function text(node, value) { if (node.textContent !== value) node.textContent = value; }
+function big(node, key, parts) {
+  if (node.dataset.key === key) return;
+  node.dataset.key = key;
+  node.replaceChildren(...parts.map(([cls, value]) => {
+    const span = node.ownerDocument.createElement('span');
+    span.className = cls; span.textContent = value;
+    return span;
+  }));
+}
+const days = (node, n) => big(node, `d${n}`, [['n', String(n)], ['u', '天']]);
+const words = (node, value) => big(node, `w${value}`, [['w', value]]);
+function clock(node, ms) {
+  const s = Math.ceil(ms / 1000);
+  const value = `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+  big(node, `t${value}`, [['n', value]]);
+}
+function linkButton(node, label) {
+  if (node.dataset.key === `b${label}`) return;
+  node.dataset.key = `b${label}`;
+  const button = node.ownerDocument.createElement('button');
+  button.type = 'button'; button.className = 'link'; button.textContent = label;
+  button.addEventListener('click', () => openSettings(true));
+  node.replaceChildren(button);
+}
+
+function renderMoney(now) {
+  const p = pay(now);
+  if (cfg.salary === null) {
+    linkButton(el.earned, '先填月薪');
+    el.earned.classList.remove('wide');
+    text(el.rate, '填好就開始累積');
+    text(el.monthNote, '');
+  } else {
+    delete el.earned.dataset.key;
+    const amount = cfg.hide ? '$ •••••' : `$${money.format(p.earned)}`;
+    text(el.earned, amount);
+    el.earned.classList.toggle('wide', amount.length > 11);
+    const rate = cfg.hide ? '•••' : money.format(p.perMinute);
+    text(el.rate, p.working ? `每分鐘 +$${rate}` : `現在不是上班時間，暫停累積`);
+    const total = cfg.hide ? '•••••' : plain.format(cfg.salary);
+    text(el.monthNote, `月底累積到 $${total}，現在走到 ${Math.floor(p.progress * 100)}%`);
+  }
+  const width = `${(p.progress * 100).toFixed(1)}%`;
+  if (el.fill.style.width !== width) el.fill.style.width = width;
+}
+
+function renderOff(now, today) {
+  const todayShift = shiftOf(today);
+  const current = [shiftOf(addDays(today, -1)), todayShift].find((s) => s && now >= s.start && now < s.end);
+  if (current) {
+    text(el.offLabel, '離下班還有'); clock(el.offValue, current.end - now);
+  } else if (todayShift && now < todayShift.start) {
+    text(el.offLabel, '離上班還有'); clock(el.offValue, todayShift.start - now);
+  } else if (todayShift) {
+    text(el.offLabel, '今天下班了'); words(el.offValue, '自由時間');
+  } else {
+    text(el.offLabel, '今天放假'); words(el.offValue, '好好休息');
+  }
+}
+
+const themeButtons = [...el.themes.querySelectorAll('button[data-t]')];
+const FIELD_VARS = ['--sky', '--far', '--mid', '--sun', '--bit', '--field'];
+let preview = ''; /* 空字串＝今天；'f:節日' 或 't:節氣' 是偷看 */
+let termCache = { day: '' };
+
+/* 依序決定：節日圖案 ＞（自動風格時）四季加節氣 ＞ 手動選的風格 */
+function renderArt(today) {
+  if (termCache.day !== ymd(today)) termCache = { day: ymd(today), festival: festivalOn(today), term: solarTerm(today) };
+  const info = termCache.term;
+  const festival = preview.startsWith('f:') ? preview.slice(2) : preview ? '' : termCache.festival;
+  const peekTerm = preview.startsWith('t:') ? preview.slice(2) : '';
+
+  const theme = peekTerm ? seasonOfTerm(peekTerm) : cfg.theme === 'auto' ? seasonOfTerm(info.name) : cfg.theme;
+  if (el.widget.dataset.theme !== theme) el.widget.dataset.theme = theme;
+  themeButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.t === cfg.theme)));
+  el.widget.classList.toggle('moving', cfg.motion);
+
+  const term = peekTerm || (cfg.theme === 'auto' && !festival ? info.name : '');
+  const name = festival ? FESTIVALS[festival].name : peekTerm;
+  text(el.occasion, preview ? `預覽：${name}` : festival ? `今天${name}` : info.isToday ? `今天${info.name}` : `${info.name}時節`);
+  el.occasion.title = `下一個節氣：${info.next} ${md(info.nextDate)}`;
+
+  const plain = theme === 'plain';
+  const key = `${theme}|${festival}|${term}`;
+  if (el.art.dataset.key === key) return;
+  el.art.dataset.key = key;
+  const colors = festival && !plain ? FESTIVALS[festival].colors : null;
+  FIELD_VARS.forEach((v, i) => { if (colors) el.widget.querySelector('.money').style.setProperty(v, colors[i]); else el.widget.querySelector('.money').style.removeProperty(v); });
+  el.widget.querySelector('.money').style.setProperty('--field-quiet', colors ? '#e4e0da' : '');
+  let scene = '';
+  if (festival) scene = FESTIVALS[festival].draw();
+  else if (!plain) {
+    const base = term === '小滿' || term === '芒種' ? sun(312, 50, 24) + HILLS : SEASON_ART[theme]();
+    scene = base + (term ? TERM_ART[term]() : '');
+  }
+  el.art.innerHTML = plain ? '' : `<rect class="sky" width="400" height="120"/>${scene}`;
+}
+
+themeButtons.forEach((button) => button.addEventListener('click', () => {
+  cfg.theme = button.dataset.t;
+  save();
+  tick();
+}));
+el.themeBtn.addEventListener('click', () => {
+  el.themes.hidden = !el.themes.hidden;
+  el.themeBtn.setAttribute('aria-pressed', String(!el.themes.hidden));
+  if (el.themes.hidden) { preview = ''; el.preview.value = ''; tick(); }
+});
+el.motionBtn.addEventListener('click', () => {
+  cfg.motion = !cfg.motion;
+  save();
+  el.motionBtn.setAttribute('aria-pressed', String(cfg.motion));
+  tick();
+});
+el.motionBtn.setAttribute('aria-pressed', String(cfg.motion));
+for (const [label, items] of [['節日', Object.entries(FESTIVALS).map(([k, f]) => [`f:${k}`, f.name])], ['節氣', TERMS.map((t) => [`t:${t}`, t])]]) {
+  const group = document.createElement('optgroup');
+  group.label = label;
+  for (const [value, name] of items) group.append(new Option(name, value));
+  el.preview.append(group);
+}
+el.preview.addEventListener('change', () => { preview = el.preview.value; tick(); });
+
+/* 自訂倒數：名稱和日期都能改 */
+function renderCountdown(today, date, name, label, value, note) {
+  if (!date) {
+    text(label, `離${name}還有`); linkButton(value, '填日期'); text(note, '');
+    return;
+  }
+  const target = parseDay(date);
+  const left = dayDiff(today, target);
+  text(note, `${target.getFullYear()}/${md(target)}`);
+  if (left > 0) { text(label, `離${name}還有`); days(value, left); }
+  else if (left === 0) { text(label, name); words(value, '就是今天'); }
+  else { text(label, `${name}已經過了`); days(value, -left); }
+}
+
+function renderDates(today) {
+  renderArt(today);
+  text(el.today, `${today.getFullYear()}/${md(today)}　週${WEEK[today.getDay()]}`);
+
+  const toSaturday = (6 - today.getDay() + 7) % 7;
+  if (toSaturday === 0) {
+    text(el.satLabel, '禮拜六'); words(el.satValue, '就是今天'); text(el.satNote, '');
+  } else {
+    text(el.satLabel, '離禮拜六還有'); days(el.satValue, toSaturday); text(el.satNote, `${md(addDays(today, toSaturday))} 見`);
+  }
+
+  const run = longWeekend(today);
+  if (!run) {
+    text(el.longLabel, '下一個連假'); words(el.longValue, '待公布');
+    text(el.longName, '放假日資料只到 2027 年'); text(el.longRange, '');
+  } else {
+    text(el.longLabel, run.inside ? '連假中，還剩' : '下一個連假還有');
+    days(el.longValue, run.days);
+    text(el.longName, run.name);
+    text(el.longRange, run.inside ? `放到 ${md(run.end)} 為止` : `${md(run.start)} 到 ${md(run.end)}，放 ${run.length} 天`);
+  }
+
+  renderBaby(today);
+  renderCountdown(today, cfg.grad, cfg.gradName, el.gradLabel, el.gradValue, el.gradNote);
+  renderCountdown(today, cfg.exam, cfg.examName, el.examLabel, el.examValue, el.examNote);
+}
+
+function renderBaby(today) {
+  if (!cfg.birth) {
+    linkButton(el.babyValue, '填生日'); text(el.babyNote, '看看你幾個月大');
+    return;
+  }
+  const age = babyAge(parseDay(cfg.birth), today);
+  big(el.babyValue, `m${age.months}d${age.days}`, age.days
+    ? [['n', String(age.months)], ['u', '個月又'], ['n', String(age.days)], ['u', '天大']]
+    : [['n', String(age.months)], ['u', '個月大']]);
+  const birthday = age.justTurned && age.months > 0 && age.months % 12 === 0;
+  text(el.babyNote, birthday ? '今天生日快樂' : `再 ${age.toBirthday} 天多一歲`);
+}
+
+function render() {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  renderMoney(now);
+  renderOff(now, today);
+  renderDates(today);
+}
+
+/* ---------- 計時：每秒一次；分頁看不到而且沒有浮動視窗時完全停下 ---------- */
+let pip = null;
+let timer = 0;
+let timerWindow = window;
+function tick() {
+  timerWindow.clearTimeout(timer);
+  if (!pip && document.hidden) return;
+  render();
+  timerWindow = pip || window; /* 用看得到的那個視窗計時，才不會被瀏覽器降速 */
+  timer = timerWindow.setTimeout(tick, 1005 - (Date.now() % 1000));
+}
+document.addEventListener('visibilitychange', tick);
+
+/* ---------- 設定表單 ---------- */
+for (const d of [1, 2, 3, 4, 5, 6, 0]) {
+  const label = document.createElement('label');
+  label.innerHTML = `<input type="checkbox" value="${d}" aria-label="星期${WEEK[d]}"><span>${WEEK[d]}</span>`;
+  el.days.append(label);
+}
+const dayInputs = [...el.days.querySelectorAll('input')];
+
+function openSettings(open) {
+  el.bwa.hidden = true;
+  el.bwaBtn.setAttribute('aria-pressed', 'false');
+  el.form.hidden = !open;
+  el.board.hidden = open;
+  el.setBtn.setAttribute('aria-pressed', String(open));
+  el.error.hidden = true;
+  showWipe('');
+  if (!open) return;
+  el.salary.value = cfg.salary === null ? '' : String(cfg.salary);
+  el.workStart.value = cfg.workStart;
+  el.workEnd.value = cfg.workEnd;
+  el.grad.value = cfg.grad;
+  el.gradName.value = cfg.gradName;
+  el.exam.value = cfg.exam;
+  el.examName.value = cfg.examName;
+  el.birth.value = cfg.birth;
+  el.birth.max = ymd(new Date());
+  dayInputs.forEach((i) => { i.checked = cfg.workDays.includes(+i.value); });
+  modeInputs.forEach((i) => { i.checked = i.value === cfg.mode; });
+}
+
+el.form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const salary = Number(el.salary.value);
+  const workDays = dayInputs.filter((i) => i.checked).map((i) => +i.value);
+  let problem = '';
+  if (el.salary.value === '' || !Number.isFinite(salary) || salary < 0) problem = '請填月薪（數字）。';
+  else if (!el.workStart.value || !el.workEnd.value) problem = '請填上班和下班時間。';
+  else if (el.workStart.value === el.workEnd.value) problem = '上班和下班時間不能一樣。';
+  else if (!workDays.length) problem = '請至少勾選一天上班日。';
+  else if (el.birth.value > ymd(new Date())) problem = '生日不能晚於今天。';
+  if (problem) { el.error.textContent = problem; el.error.hidden = false; return; }
+  cfg = { ...cfg, salary, workDays, workStart: el.workStart.value.slice(0, 5), workEnd: el.workEnd.value.slice(0, 5), grad: el.grad.value, gradName: el.gradName.value.trim() || '畢業', exam: el.exam.value, examName: el.examName.value.trim() || '考試', birth: el.birth.value, mode: modeInputs.find((i) => i.checked)?.value || 'all' };
+  if (!save()) {
+    el.error.textContent = '這個瀏覽器不讓檔案儲存資料，關掉後要重填。建議改用 Chrome 或 Edge 開啟。';
+    el.error.hidden = false;
+    tick();
+    return;
+  }
+  openSettings(false);
+  tick();
+});
+el.cancelBtn.addEventListener('click', () => openSettings(false));
+
+/* ---------- 清除本機資料（公共電腦用） ---------- */
+/* state：空字串＝只有按鈕、'ask'＝再確認一次、其他文字＝結果訊息 */
+function showWipe(state) {
+  el.wipeAsk.hidden = state !== 'ask';
+  el.wipeStart.hidden = state === 'ask';
+  el.wipeDone.hidden = !state || state === 'ask';
+  el.wipeDone.textContent = el.wipeDone.hidden ? '' : state;
+}
+function wipeData() {
+  let done = true;
+  try { ['deskWidget.app', STORE].forEach((key) => localStorage.removeItem(key)); } catch { done = false; }
+  /* 畫面上和記憶體裡的也要清掉，不能只刪儲存的那一份 */
+  cfg = load();
+  preview = ''; el.preview.value = '';
+  el.themes.hidden = true; el.themeBtn.setAttribute('aria-pressed', 'false');
+  el.motionBtn.setAttribute('aria-pressed', String(cfg.motion));
+  resetLots();
+  showHide();
+  openSettings(true);
+  window.dispatchEvent(new Event('deskwidget:wiped'));
+  showWipe(done ? '已清除這台電腦上的資料。' : '這個瀏覽器不讓程式刪除，請到瀏覽器設定清除網站資料。');
+  tick();
+}
+el.wipeBtn.addEventListener('click', () => showWipe('ask'));
+el.wipeNo.addEventListener('click', () => showWipe(''));
+el.wipeYes.addEventListener('click', wipeData);
+el.setBtn.addEventListener('click', () => openSettings(el.form.hidden));
+
+function showHide() {
+  el.hideBtn.setAttribute('aria-pressed', String(cfg.hide));
+  el.hideBtn.textContent = cfg.hide ? '看金額' : '藏金額';
+}
+el.hideBtn.addEventListener('click', () => {
+  cfg.hide = !cfg.hide;
+  save();
+  showHide();
+  tick();
+});
+
+/* ---------- 擲筊 ---------- */
+/* 電腦不支援 3D 時用的平面紅筊 */
+const CUP = 'M-55-11C-55 17-31 35 0 35C31 35 55 17 55-11C39-3 20 0 0 0C-20 0-39-3-55-11Z';
+const cupSvg = (flat) => flat
+  ? `<path d="${CUP}" fill="#b81a16" stroke="#e5332a" stroke-width="3.5" stroke-linejoin="round"/>`
+  : `<path d="${CUP}" fill="#b01512" stroke="#83100f" stroke-width="2" stroke-linejoin="round"/><path d="M-40 6C-26 19-6 22 22 16" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" opacity=".45"/>`;
+/* 依平面朝上的顆數：0 陰筊、1 聖筊、2 笑筊 */
+const VERDICTS = ['陰筊', '聖筊', '笑筊'];
+
+/* 一組筊：能畫 3D 就畫 3D，不行就改畫平面的。打開「問神」才會啟用 */
+function cupPair(box) {
+  const canvas = box.querySelector('canvas');
+  const svg = box.querySelector('svg');
+  const flatCups = [...svg.querySelectorAll('.cup')];
+  let three; /* undefined＝還沒試過，null＝不支援 */
+  let timer = null;
+  let last = [[false, true], [0.14, -0.14]];
+  const show = () => { canvas.hidden = !three; svg.toggleAttribute('hidden', !!three); };
+  function setup() {
+    if (three !== undefined) return;
+    try { three = createBwa3D(canvas); } catch { three = null; }
+    canvas.addEventListener('webglcontextlost', () => { three = null; show(); paint(...last); });
+    show();
+  }
+  function paint(flats, yaws) {
+    last = [flats, yaws];
+    box.dataset.faces = flats.map((flat) => (flat ? 'flat' : 'round')).join(',');
+    if (three) { three.rest(flats, yaws); return; }
+    flatCups.forEach((cup, i) => { cup.innerHTML = cupSvg(flats[i]); cup.style.setProperty('--r', `${Math.round(yaws[i] * 60)}deg`); });
+  }
+  function stop() {
+    three?.stop();
+    if (timer) timer[0].clearTimeout(timer[1]);
+    timer = null;
+    box.classList.remove('tossing');
+  }
+  return {
+    stop,
+    rest() { setup(); stop(); paint([false, true], [0.14, -0.14]); },
+    toss(flats, yaws, done) {
+      setup();
+      stop();
+      const finish = () => { stop(); paint(flats, yaws); done(); };
+      if (!cfg.motion) { finish(); return; }
+      box.dataset.faces = '';
+      if (three) { three.toss(flats, yaws, finish); return; }
+      box.getBoundingClientRect(); /* 讓動畫能重新播放 */
+      box.classList.add('tossing');
+      const win = box.ownerDocument.defaultView || window;
+      timer = [win, win.setTimeout(finish, 900)];
+    },
+  };
+}
+const jzCups = cupPair(el.jzCups);
+
+function stopToss() {
+  jzCups.stop();
+  el.jzBtn.disabled = false;
+}
+/* 擲一次（平面、凸面各一半機率）：落地後把聖杯數（0 陰筊、1 聖筊、2 笑筊）交給 done */
+function throwCups(pair, button, done) {
+  stopToss();
+  const flats = [Math.random() < 0.5, Math.random() < 0.5];
+  const yaws = [Math.random() * 0.5 - 0.25, Math.random() * 0.5 - 0.25];
+  button.disabled = true;
+  pair.toss(flats, yaws, () => {
+    button.disabled = false;
+    done(Number(flats[0]) + Number(flats[1]));
+  });
+}
+function openBwa(open) {
+  if (open) openSettings(false);
+  el.bwa.hidden = !open;
+  el.board.hidden = open;
+  el.bwaBtn.setAttribute('aria-pressed', String(open));
+  stopToss();
+  resetLots();
+  showAsk('zhuge');
+}
+
+/* ---------- 籤詩 ---------- */
+const askViews = { zhuge: el.askZhuge, jiazi: el.askJiazi };
+const askTabs = [...el.askTabs.querySelectorAll('button')];
+function showAsk(tab) {
+  stopToss();
+  Object.entries(askViews).forEach(([key, node]) => { node.hidden = key !== tab; });
+  askTabs.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ask === tab)));
+  el.jzBtn.hidden = tab !== 'jiazi';
+}
+function showPoem(node, lines) {
+  node.replaceChildren(...lines.map((line) => {
+    const p = node.ownerDocument.createElement('p');
+    p.textContent = line;
+    return p;
+  }));
+}
+function clearZhuge() {
+  el.zgError.hidden = true;
+  text(el.zgNo, ''); text(el.zgCalc, '');
+  el.zgPoem.replaceChildren();
+}
+/* 寫過的字和抽到的籤都不保存，離開就清掉 */
+function resetLots() {
+  clearZhuge();
+  el.zgInput.value = '';
+  resetJiazi();
+}
+
+/* ---------- 六十甲子籤：抽籤後要連續三個聖筊才算數 ---------- */
+let jzLot = null; /* 抽到、還在確認或已經確認的那一支 */
+let jzCount = 0;
+function showCount() {
+  [...el.jzDots.children].forEach((dot, i) => dot.classList.toggle('on', i < jzCount));
+  el.jzDots.setAttribute('aria-label', `聖筊 ${jzCount}／3`);
+}
+function resetJiazi() {
+  jzLot = null;
+  jzCount = 0;
+  showCount();
+  jzCups.rest();
+  el.jzCups.hidden = true;
+  el.jzDots.hidden = true;
+  text(el.jzNo, ''); text(el.jzStatus, ''); text(el.jzBtn, '抽籤');
+  el.jzPoem.replaceChildren();
+}
+function drawLot() {
+  resetJiazi();
+  jzLot = Math.floor(Math.random() * JZ_LOTS.length);
+  text(el.jzNo, `第 ${jzLot + 1} 籤　${JZ_LOTS[jzLot][0]}`);
+  text(el.jzStatus, '擲筊問神明：是這支籤嗎？');
+  text(el.jzBtn, '擲筊');
+  el.jzCups.hidden = false;
+  el.jzDots.hidden = false;
+}
+function confirmLot() {
+  throwCups(jzCups, el.jzBtn, (count) => {
+    if (count !== 1) {
+      /* 斷掉就整個重來：籤作廢、聖筊歸零 */
+      jzLot = null;
+      jzCount = 0;
+      showCount();
+      text(el.jzNo, '');
+      text(el.jzStatus, `${VERDICTS[count]}，聖筊歸零。請重新抽籤。`);
+      text(el.jzBtn, '抽籤');
+      return;
+    }
+    jzCount += 1;
+    showCount();
+    if (jzCount < 3) { text(el.jzStatus, `聖筊！再 ${3 - jzCount} 次`); return; }
+    text(el.jzStatus, '三個聖筊，就是這支籤');
+    text(el.jzBtn, '重新抽籤');
+    showPoem(el.jzPoem, JZ_LOTS[jzLot][1].map((line, i) => line + (i % 2 ? '。' : '，')));
+  });
+}
+el.jzBtn.addEventListener('click', () => (jzLot === null || jzCount >= 3 ? drawLot() : confirmLot()));
+askTabs.forEach((b) => b.addEventListener('click', () => showAsk(b.dataset.ask)));
+el.zgForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  clearZhuge();
+  const chars = Array.from(el.zgInput.value.replace(/\s/g, ''));
+  const counts = chars.map(strokesOf);
+  const problem = chars.length !== 3 ? '要剛好三個字。' : counts.includes(0) ? '要寫中文字；太罕見的字查不到筆畫。' : '';
+  if (problem) { text(el.zgError, problem); el.zgError.hidden = false; return; }
+  const n = zhugeNumber(counts);
+  text(el.zgNo, `第 ${n} 籤`);
+  text(el.zgCalc, `${chars.map((c, i) => `${c} ${counts[i]} 畫`).join('、')}，取個位得 ${counts.map((s) => s % 10).join('')}`);
+  showPoem(el.zgPoem, ZG_POEMS[n - 1].match(/[^，。；！？：]+[，。；！？：]?/g));
+});
+el.bwaBtn.addEventListener('click', () => openBwa(el.bwa.hidden));
+el.bwaBack.addEventListener('click', () => openBwa(false));
+
+/* ---------- 浮在最上層（Chrome、Edge 支援） ---------- */
+if ('documentPictureInPicture' in window) {
+  el.floatBtn.hidden = false;
+  el.floatBtn.addEventListener('click', async () => {
+    if (pip) { pip.close(); return; }
+    try {
+      const win = await window.documentPictureInPicture.requestWindow({ width: 360, height: 690 });
+      win.document.documentElement.lang = 'zh-Hant-TW';
+      win.document.title = '薪事曆';
+      win.document.head.append(style.cloneNode(true));
+      win.document.body.className = 'floating';
+      win.document.body.append(el.widget);
+      timerWindow.clearTimeout(timer);
+      pip = win;
+      el.away.hidden = false;
+      el.floatBtn.textContent = '收回';
+      win.addEventListener('pagehide', () => {
+        pip = null;
+        timerWindow = window;
+        document.body.prepend(el.widget);
+        el.away.hidden = true;
+        el.floatBtn.textContent = '置頂';
+        tick();
+      });
+      tick();
+    } catch {
+      el.floatBtn.textContent = '無法置頂';
+    }
+  });
+} else {
+  el.floatHint.hidden = false;
+}
+el.backBtn.addEventListener('click', () => pip?.close());
+
+showHide();
+if (cfg.salary === null) openSettings(true);
+tick();
+</script>
+<script src="vent.js"></script>
+</body>
+</html>
