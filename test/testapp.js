@@ -55,6 +55,15 @@ const mock = (kind) => {
     assert(icon.startsWith('data:image/png') && icon.length < 256 * 1024);
     assert.deepStrictEqual(await t.calls('options'), [{ width: 376, height: 750 }]);
     assert.strictEqual((await t.calls('tray')).length, 0, '沒按之前不能要求權限');
+    await t.p.click('#modeBtn');
+    assert.strictEqual(await t.p.textContent('#modeBtn'), '精簡');
+    assert.deepStrictEqual((await t.calls('options')).pop(), { width: 360, height: 300 });
+    await t.p.click('#modeBtn');
+    assert.strictEqual(await t.p.textContent('#modeBtn'), '迷你');
+    assert.deepStrictEqual((await t.calls('options')).pop(), { width: 260, height: 190 });
+    await t.p.click('#modeBtn');
+    assert.strictEqual(await t.p.textContent('#modeBtn'), '完整');
+    assert.deepStrictEqual((await t.calls('options')).pop(), { width: 376, height: 750 });
     await t.p.click('#floatBtn');
     assert.deepStrictEqual((await t.calls('options')).pop(), { width: 376, height: 750, alwaysOnTop: true });
     await t.p.click('#setBtn');
