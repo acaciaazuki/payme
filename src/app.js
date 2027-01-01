@@ -41,9 +41,22 @@ async function startApp(desktop) {
   await document.fonts.load('500 160px BodoniDigits', '$').catch(() => {});
   desktop.app.dock.setIcon(drawIcon(256, '#465163', '#f3f0ea')).catch(() => {});
 
-  /* 置頂：同一種狀態每次都要給一樣的視窗設定，否則頁面會一直重新載入 */
-  const size = { width: 376, height: 750 };
-  const topped = { ...size, alwaysOnTop: true };
+  /* 依顯示模式調整桌面視窗；保留置頂狀態與原本完整模式尺寸 */
+  const sizeForMode = () => {
+    let mode = 'full';
+    try { mode = JSON.parse(localStorage.getItem('deskWidget.v1'))?.displayMode || 'full'; } catch { /* 使用完整模式 */ }
+    return mode === 'mini' ? { width: 260, height: 190 }
+      : mode === 'compact' ? { width: 360, height: 300 }
+      : { width: 376, height: 750 };
+  };
+  let size = sizeForMode();
+  let topped = { ...size, alwaysOnTop: true };
+  const resizeForMode = () => {
+    size = sizeForMode();
+    topped = { ...size, alwaysOnTop: true };
+    desktop.window.setOptions(pref.top ? topped : size).catch(() => {});
+  };
+  $id('modeBtn').addEventListener('click', resizeForMode);
   const topButton = $id('floatBtn');
   const onTop = pref.top && await granted('overlay');
   if (onTop || !pref.top) desktop.window.setOptions(onTop ? topped : size).catch(() => {});
