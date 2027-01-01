@@ -24,7 +24,7 @@ sub('    <p class="hint">資料只存在這台電腦的瀏覽器裡，不會傳�
 sub('</style>', '#platformRow { display: flex; gap: 8px; align-items: center; justify-content: center; }\n#installBtn { border: 0; border-radius: 10px; padding: 10px 20px; background: #2f3036; color: #f3f0ea; }\n</style>')
 # 檔案版用瀏覽器的浮動視窗置頂；App 版改用桌面功能
 a = s.index('/* ---------- 浮在最上層')
-b = s.index('showHide();\nif (cfg.salary === null)', a)
+b = s.index('showHide();\napplyDisplaySettings();\nif (cfg.salary === null)', a)
 s = s[:a] + s[b:]
 sub('</body>', '<script>\n' + open(SRC / 'app.js', encoding='utf-8').read() + '</script>\n</body>')
 (DIST / 'web').mkdir(exist_ok=True)

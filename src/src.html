@@ -229,6 +229,42 @@ body.floating .widget { width: 100%; max-width: none; min-height: 100vh; border-
   .money-text, section.tile { padding-inline: 14px; }
   .big .n { font-size: 34px; }
 }
+
+/* ---------- 顯示模式與可自訂工具列 ---------- */
+.widget header nav { flex-wrap:nowrap; gap:0; }
+.widget header nav button { padding:4px 4px; font-size:12px; }
+.widget nav #modeBtn, .widget nav #toolbarBtn { padding:3px 4px; font-size:12px; }
+.widget[data-display-mode='compact'] { width: min(100%, 360px); border-radius: 13px; }
+.widget[data-display-mode='compact'] .art { display: none; }
+.widget[data-display-mode='compact'] #board > :not(.money):not(.off) { display: none !important; }
+.widget[data-display-mode='compact'] .money-text { padding: 16px 18px; }
+.widget[data-display-mode='compact'] .money-text .line.quiet { display: none; }
+.widget[data-display-mode='compact'][data-compact-theme='plain'] { --stone:#e8e8e5; --ink:#343434; --field:#666b70; --field-quiet:#f4f4f1; }
+.widget[data-display-mode='compact'][data-compact-theme='night'] { --stone:#252831; --ink:#eeeae2; --field:#414957; --field-ink:#f4f1ea; --field-quiet:#d9dce1; }
+.widget[data-display-mode='compact'][data-compact-theme='spring'] { --stone:#eee7e3; --ink:#3c3938; --field:#56644f; }
+.widget[data-display-mode='compact'][data-compact-theme='summer'] { --stone:#e4ecec; --ink:#303b40; --field:#526b78; }
+.widget[data-display-mode='compact'][data-compact-theme='autumn'] { --stone:#eee5d9; --ink:#493c32; --field:#72543f; }
+.widget[data-display-mode='compact'][data-compact-theme='winter'] { --stone:#e7eaf0; --ink:#333b4b; --field:#46556e; }
+.widget[data-display-mode='mini'] { width: min(100%, 260px); border-radius: 12px; }
+.widget[data-display-mode='mini'] header { padding: 8px 10px; }
+.widget[data-display-mode='mini'] header .top { padding-bottom: 5px; }
+.widget[data-display-mode='mini'] header nav { gap: 4px; }
+.widget[data-display-mode='mini'] header nav button:not(#modeBtn):not(#toolbarBtn):not(#floatBtn) { display: none !important; }
+.widget[data-display-mode='mini'] #themes, .widget[data-display-mode='mini'] #toolbarPanel { display: none !important; }
+.widget[data-display-mode='mini'] #board > :not(.money) { display: none !important; }
+.widget[data-display-mode='mini'] .art, .widget[data-display-mode='mini'] #rate, .widget[data-display-mode='mini'] #monthNote, .widget[data-display-mode='mini'] .bar { display: none !important; }
+.widget[data-display-mode='mini'] .money-text { padding: 10px 14px 14px; }
+.widget[data-display-mode='mini'] .money-text h1 { font-size: 12px; }
+.widget[data-display-mode='mini'] .amount { font-size: clamp(27px, 9vw, 36px); }
+.toolbar-panel { width:min(100%,400px); padding:12px 14px; background:var(--stone,#e7e7e6); color:var(--ink,#2f3036); border-radius:12px; box-shadow:0 5px 18px #0002; font-size:13px; }
+.toolbar-options { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:center; }
+.toolbar-options strong { width:100%; }
+.toolbar-options label { display:flex; gap:5px; align-items:center; }
+.compact-theme-label { display:flex; align-items:center; gap:10px; margin-top:12px; }
+.compact-theme-label select { flex:1; min-width:0; padding:6px; border:1px solid #8886; border-radius:7px; background:var(--input,#fff); color:inherit; }
+.toolbar-hint { margin-top:9px; font-size:11px; opacity:.72; line-height:1.5; }
+body.floating .widget[data-display-mode='mini'] { width:240px; }
+@media (max-width:420px) { .widget[data-display-mode='compact'], .widget[data-display-mode='mini'] { width:100%; } }
 </style>
 </head>
 <body>
@@ -244,6 +280,8 @@ body.floating .widget { width: 100%; max-width: none; min-height: 100vh; border-
       <button type="button" id="bwaBtn" aria-pressed="false">問神</button>
       <button type="button" id="themeBtn" aria-pressed="false" aria-controls="themes">風格</button>
       <button type="button" id="setBtn" aria-pressed="false">設定</button>
+      <button type="button" id="modeBtn" aria-pressed="false" title="切換完整、精簡、迷你模式">完整</button>
+      <button type="button" id="toolbarBtn" aria-expanded="false" aria-controls="toolbarPanel">工具列</button>
     </nav>
   </header>
   <div id="themes" hidden>
@@ -261,6 +299,18 @@ body.floating .widget { width: 100%; max-width: none; min-height: 100vh; border-
       <button type="button" id="motionBtn" aria-pressed="true">圖案會動</button>
     </div>
   </div>
+  <section id="toolbarPanel" class="toolbar-panel" hidden aria-label="顯示與工具列設定">
+    <div class="toolbar-options"><strong>工具列按鈕</strong>
+      <label><input type="checkbox" data-toolbar-action="hideBtn"> 藏金額</label>
+      <label><input type="checkbox" data-toolbar-action="bwaBtn"> 問神</label>
+      <label><input type="checkbox" data-toolbar-action="themeBtn"> 風格</label>
+      <label><input type="checkbox" data-toolbar-action="setBtn"> 設定</label>
+    </div>
+    <label class="compact-theme-label">精簡模式風格
+      <select id="compactTheme"><option value="auto">跟隨目前風格</option><option value="spring">春</option><option value="summer">夏</option><option value="autumn">秋</option><option value="winter">冬</option><option value="night">夜</option><option value="plain">素色</option></select>
+    </label>
+    <p class="toolbar-hint">迷你模式會優先使用小尺寸版面；支援浮動視窗的瀏覽器可再使用「置頂」。</p>
+  </section>
 
   <main id="board">
     <section class="money">
@@ -495,7 +545,9 @@ const THEMES = ['auto', 'spring', 'summer', 'autumn', 'winter', 'night', 'plain'
 /* 「自動」依節氣分四季：立春起春天、立夏起夏天、立秋起秋天、立冬起冬天 */
 const seasonOfTerm = (term) => ['spring', 'summer', 'autumn', 'winter'][Math.floor(((TERMS.indexOf(term) + 3) % 24) / 6)];
 const WEEK = '日一二三四五六';
-const DEFAULTS = { salary: null, workStart: '09:00', workEnd: '18:00', workDays: [1, 2, 3, 4, 5], grad: '', gradName: '畢業', birth: '', exam: '', examName: '考試', mode: 'all', hide: false, theme: 'auto', motion: !window.matchMedia('(prefers-reduced-motion: reduce)').matches };
+const TOOLBAR_ACTIONS = ['hideBtn', 'bwaBtn', 'themeBtn', 'setBtn'];
+const DISPLAY_MODES = ['full', 'compact', 'mini'];
+const DEFAULTS = { salary: null, workStart: '09:00', workEnd: '18:00', workDays: [1, 2, 3, 4, 5], grad: '', gradName: '畢業', birth: '', exam: '', examName: '考試', mode: 'all', hide: false, theme: 'auto', motion: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, displayMode: 'full', compactTheme: 'auto', toolbar: { hideBtn: true, bwaBtn: true, themeBtn: true, setBtn: true } };
 
 const $ = (id) => document.getElementById(id);
 /* 元件先抓好：整個小工具搬到浮動視窗後，用 id 就找不到了 */
@@ -525,6 +577,9 @@ function load() {
   if (/^\d{4}-\d\d-\d\d$/.test(saved.exam)) c.exam = saved.exam;
   if (typeof saved.examName === 'string' && saved.examName.trim()) c.examName = saved.examName.trim().slice(0, 10);
   if (typeof saved.motion === 'boolean') c.motion = saved.motion;
+  if (DISPLAY_MODES.includes(saved.displayMode)) c.displayMode = saved.displayMode;
+  if (THEMES.includes(saved.compactTheme)) c.compactTheme = saved.compactTheme;
+  if (saved.toolbar && typeof saved.toolbar === 'object') for (const id of TOOLBAR_ACTIONS) if (typeof saved.toolbar[id] === 'boolean') c.toolbar[id] = saved.toolbar[id];
   return c;
 }
 let cfg = load();
@@ -910,6 +965,34 @@ el.hideBtn.addEventListener('click', () => {
   tick();
 });
 
+
+/* ---------- 三種顯示模式、精簡風格與工具列偏好 ---------- */
+function applyDisplaySettings() {
+  el.widget.dataset.displayMode = cfg.displayMode;
+  el.widget.dataset.compactTheme = cfg.compactTheme;
+  el.modeBtn.textContent = ({ full: '完整', compact: '精簡', mini: '迷你' })[cfg.displayMode];
+  el.modeBtn.setAttribute('aria-label', '目前為'+el.modeBtn.textContent+'模式，點擊切換');
+  for (const id of TOOLBAR_ACTIONS) el[id].hidden = cfg.toolbar[id] === false;
+  el.compactTheme.value = cfg.compactTheme;
+  for (const input of el.toolbarPanel.querySelectorAll('[data-toolbar-action]')) input.checked = cfg.toolbar[input.dataset.toolbarAction] !== false;
+}
+el.modeBtn.addEventListener('click', () => {
+  cfg.displayMode = DISPLAY_MODES[(DISPLAY_MODES.indexOf(cfg.displayMode) + 1) % DISPLAY_MODES.length];
+  save(); applyDisplaySettings();
+});
+el.toolbarBtn.addEventListener('click', () => {
+  el.toolbarPanel.hidden = !el.toolbarPanel.hidden;
+  el.toolbarBtn.setAttribute('aria-expanded', String(!el.toolbarPanel.hidden));
+});
+for (const input of el.toolbarPanel.querySelectorAll('[data-toolbar-action]')) input.addEventListener('change', () => {
+  cfg.toolbar[input.dataset.toolbarAction] = input.checked;
+  save(); applyDisplaySettings();
+});
+el.compactTheme.addEventListener('change', () => {
+  cfg.compactTheme = THEMES.includes(el.compactTheme.value) ? el.compactTheme.value : 'auto';
+  save(); applyDisplaySettings();
+});
+
 /* ---------- 擲筊 ---------- */
 /* 電腦不支援 3D 時用的平面紅筊 */
 const CUP = 'M-55-11C-55 17-31 35 0 35C31 35 55 17 55-11C39-3 20 0 0 0C-20 0-39-3-55-11Z';
@@ -1116,6 +1199,7 @@ if ('documentPictureInPicture' in window) {
 el.backBtn.addEventListener('click', () => pip?.close());
 
 showHide();
+applyDisplaySettings();
 if (cfg.salary === null) openSettings(true);
 tick();
 </script>

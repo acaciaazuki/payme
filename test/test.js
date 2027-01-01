@@ -90,6 +90,43 @@ const cfg = { salary: 50000, workStart: '09:00', workEnd: '18:00', workDays: [1,
     assert.deepStrictEqual(errors, []);
     await ctx.close();
   }
+  // 顯示模式與工具列：舊設定保留、三種模式循環、偏好可儲存
+  {
+    const oldSettings = { salary: 42000, workStart: '08:30', workEnd: '17:30', workDays: [1,2,3,4,5], theme: 'night', hide: true };
+    const { page, errors, ctx } = await open('2026-12-24T15:30:00+08:00', oldSettings);
+    assert.strictEqual(await page.getAttribute('#widget', 'data-display-mode'), 'full');
+    assert.strictEqual(await page.locator('#modeBtn').textContent(), '完整');
+    assert.strictEqual(await page.locator('#earned').textContent(), '$ •••••');
+    await page.click('#modeBtn');
+    assert.strictEqual(await page.getAttribute('#widget', 'data-display-mode'), 'compact');
+    assert.strictEqual(await page.locator('#modeBtn').textContent(), '精簡');
+    assert(await page.locator('.off').isVisible());
+    assert(await page.locator('.sat').isHidden());
+    await page.click('#toolbarBtn');
+    await page.uncheck('[data-toolbar-action="bwaBtn"]');
+    assert(await page.locator('#bwaBtn').isHidden());
+    await page.selectOption('#compactTheme', 'night');
+    assert.strictEqual(await page.getAttribute('#widget', 'data-compact-theme'), 'night');
+    await page.click('#modeBtn');
+    assert.strictEqual(await page.getAttribute('#widget', 'data-display-mode'), 'mini');
+    assert(await page.locator('.off').isHidden());
+    await page.click('#modeBtn');
+    assert.strictEqual(await page.getAttribute('#widget', 'data-display-mode'), 'full');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('deskWidget.v1')));
+    assert.strictEqual(saved.salary, 42000, '原薪資設定必須保留');
+    assert.strictEqual(saved.workStart, '08:30');
+    assert.strictEqual(saved.theme, 'night');
+    assert.strictEqual(saved.hide, true);
+    assert.strictEqual(saved.displayMode, 'full');
+    assert.strictEqual(saved.compactTheme, 'night');
+    assert.strictEqual(saved.toolbar.bwaBtn, false);
+    await page.reload();
+    assert.strictEqual(await page.getAttribute('#widget', 'data-display-mode'), 'full');
+    assert(await page.locator('#bwaBtn').isHidden());
+    assert.deepStrictEqual(errors, []);
+    await ctx.close();
+    console.log('完整／精簡／迷你模式、工具列偏好與舊資料遷移通過');
+  }
   // 節日與節氣：到當天才換圖
   {
     const days = [
